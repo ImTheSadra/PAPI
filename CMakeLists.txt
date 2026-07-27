@@ -1,0 +1,97 @@
+cmake_minimum_required(VERSION 3.16)
+project(PAPI LANGUAGES CXX C)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(USE_DX)
+    file(GLOB SDK_VERSIONS "C:/Program Files (x86)/Windows Kits/10/Include/*")
+    list(SORT SDK_VERSIONS ORDER DESCENDING)
+    list(GET SDK_VERSIONS 0 LATEST_SDK)
+    get_filename_component(SDK_VERSION ${LATEST_SDK} NAME)
+    message(STATUS "Using Windows SDK: ${SDK_VERSION}")
+
+    find_path(D3D11_INCLUDE_DIR d3d11.h
+        PATHS "C:/Program Files (x86)/Windows Kits/10/Include/${SDK_VERSION}/um"
+              "C:/Program Files (x86)/Windows Kits/10/Include/${SDK_VERSION}/shared"
+        PATH_SUFFIXES um shared
+        REQUIRED
+    )
+    find_library(D3D11_LIBRARY d3d11.lib
+        PATHS "C:/Program Files (x86)/Windows Kits/10/Lib/${SDK_VERSION}/um/x64"
+        REQUIRED
+    )
+    find_library(DXGI_LIBRARY dxgi.lib
+        PATHS "C:/Program Files (x86)/Windows Kits/10/Lib/${SDK_VERSION}/um/x64"
+        REQUIRED
+    )
+
+    set(PLATFORM_LIBS ${D3D11_LIBRARY} ${DXGI_LIBRARY} d3dcompiler dxguid)
+elseif(USE_GL)
+    if(WIN32)
+        set(PLATFORM_LIBS opengl32 gdi32 user32 kernel32)
+    elseif(UNIX AND NOT APPLE)
+        find_package(OpenGL REQUIRED)
+        set(PLATFORM_LIBS ${OPENGL_LIBRARIES} pthread dl)
+    endif()
+endif()
+
+file(GLOB_RECURSE LUA_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.inl
+)
+
+list(FILTER LUA_SOURCES EXCLUDE REGEX "[/\\\\](lua|luac|onelua|ltests)\\.c$")
+add_library(lua STATIC ${LUA_SOURCES})
+target_include_directories(lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua)
+if(MSVC)
+    target_compile_options(lua PRIVATE /WX- /wd4100 /wd4310 /wd4324 /wd4701 /wd4702 /wd4709)
+endif()
+
+file(GLOB_RECURSE EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp)
+
+if(WIN32)
+    add_library(papi ${EDITOR_SOURCES})
+    if(MSVC)
+        set_target_properties(papi PROPERTIES
+            LINK_FLAGS "/SUBSYSTEM:WINDOWS /ENTRY:WinMainCRTStartup"
+        )
+    endif()
+elseif(UNIX)
+    add_library(papi ${EDITOR_SOURCES})
+else()
+    message(FATAL_ERROR "this os is not supported")
+endif()
+
+target_link_libraries(
+    papi PRIVATE
+    lua nlohmann_json::nlohmann_json WT RCM
+)
+
+target_include_directories(
+    papi PUBLIC 
+        ${CMAKE_CURRENT_SOURCE_DIR}/Source
+        ${CMAKE_CURRENT_SOURCE_DIR}/../WatchTower/Source
+)
+
+if(USE_GL)
+    target_link_libraries(papi PRIVATE GLBox glm)
+    target_include_directories(papi PRIVATE thirdparty/glm)
+    target_compile_definitions(papi PRIVATE _GL)
+endif()
+
+if(USE_DX AND D3D11_INCLUDE_DIR)
+    target_include_directories(papi PRIVATE ${D3D11_INCLUDE_DIR})
+    target_compile_definitions(papi PRIVATE _DX)
+endif()
+
+target_compile_definitions(papi PRIVATE
+    $<$<CONFIG:Debug>:_DEBUG>
+    $<$<CONFIG:Release>:NDEBUG>
+    $<$<CONFIG:RelWithDebInfo>:NDEBUG>
+    $<$<CONFIG:MinSizeRel>:NDEBUG>
+)
