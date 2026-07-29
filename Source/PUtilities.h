@@ -31,13 +31,6 @@ namespace Pengine {
         Color operator*(const Color& other){
             return Color(r * other.r, g * other.g, b * other.b, a * other.a);
         }
-
-        #ifdef _EDITOR
-        // Color(ImVec4 input)
-        //     : r(input.x), g(input.y), b(input.z), a(input.w){}
-
-        // ImVec4 GetImGuiVec(){return ImVec4(r,g,b,a);}
-        #endif
     };
 
     struct Vector {

@@ -5,6 +5,17 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+if(NOT USE_DX AND NOT USE_GL)
+    if(WIN32 AND MSVC)
+        set(PENGINE_BACKEND "DX11")
+        set(USE_DX ON)
+    else()
+        set(PENGINE_BACKEND "OPENGL")
+        set(USE_GL ON)
+    endif()
+    message(STATUS "Pengine detected best backend : ${PENGINE_BACKEND}")
+endif()
+
 if(USE_DX)
     file(GLOB SDK_VERSIONS "C:/Program Files (x86)/Windows Kits/10/Include/*")
     list(SORT SDK_VERSIONS ORDER DESCENDING)
@@ -38,16 +49,16 @@ elseif(USE_GL)
 endif()
 
 file(GLOB_RECURSE LUA_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua/*.inl
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.inl
 )
 
 list(FILTER LUA_SOURCES EXCLUDE REGEX "[/\\\\](lua|luac|onelua|ltests)\\.c$")
 add_library(lua STATIC ${LUA_SOURCES})
-target_include_directories(lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/lua)
+target_include_directories(lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua)
 if(MSVC)
     target_compile_options(lua PRIVATE /WX- /wd4100 /wd4310 /wd4324 /wd4701 /wd4702 /wd4709)
 endif()
@@ -67,9 +78,42 @@ else()
     message(FATAL_ERROR "this os is not supported")
 endif()
 
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/json)
+endif()
+
+if(NOT TARGET GLBox)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/GLBox)
+endif()
+
+if(NOT TARGET glm::glm)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glm)
+endif()
+
+if(NOT TARGET RCM)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/rcm)
+endif()
+
+if(USE_GL)
+    rcm_add_resources(
+        TARGET papi_resources
+        FILES
+            3000:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.glsl
+            3001:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.glsl
+    )
+elseif(USE_DX)
+    rcm_add_resources(
+        TARGET papi_resources
+        FILES
+            3000:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.hlsl
+            3001:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.hlsl
+    )
+endif()
+
 target_link_libraries(
     papi PRIVATE
-    lua nlohmann_json::nlohmann_json WT RCM
+    lua nlohmann_json::nlohmann_json WT RCM 
+    GLBox glm::glm papi_resources
 )
 
 target_include_directories(
