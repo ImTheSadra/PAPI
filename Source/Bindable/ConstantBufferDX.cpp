@@ -13,7 +13,7 @@ namespace Pengine::Bindable{
         bufferDesc.ByteWidth = sizeof(Data);
         bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
-        GFX_CheckAll(device->CreateBuffer(&bufferDesc, nullptr, &buffer), device);
+        GFX_CheckAll(device->CreateBuffer(&bufferDesc, nullptr, buffer.GetAddressOf()), device);
 
         Update(Data());
     }
@@ -35,7 +35,7 @@ namespace Pengine::Bindable{
     }
 
     template<typename Data>
-    WTCode ConstantBuffer<Data>::Update(const Data& _data){
+    WT::Code ConstantBuffer<Data>::Update(const Data& _data){
         auto ctx = gfx.GetContext();
         auto device = gfx.GetDevice();
 

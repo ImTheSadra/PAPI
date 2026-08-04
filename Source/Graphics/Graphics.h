@@ -86,6 +86,10 @@ namespace Pengine{
         D3D_DRIVER_TYPE driver;
         #endif
 
+        #ifdef _WIN32
+        HWND window = nullptr;
+        #endif
+
         bool is3D = true;
         bool initialized = false;
         bool hasWindow = false;

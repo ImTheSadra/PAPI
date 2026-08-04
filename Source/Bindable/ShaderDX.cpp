@@ -7,7 +7,7 @@ Shader::Shader(
     std::vector<ShaderInput::Attribute> attributes, 
     const char* name, int stride
 ) : gfx(Pengine::Graphics::GetInstance()), 
-    name(name), wt(WatchTower::GetInstance()), 
+    name(name), wt(WT::WatchTower::GetInstance()), 
     stride(stride)
 {
     ID3DBlob* error   = nullptr;
@@ -111,7 +111,7 @@ Shader::Shader(
     std::vector<ShaderInput::Attribute> attributes, 
     const char* name, int stride
 ) : gfx(Pengine::Graphics::GetInstance()), 
-    name(name), wt(WatchTower::GetInstance()),
+    name(name), wt(WT::WatchTower::GetInstance()),
     stride(stride)
 {
     ID3DBlob* error   = nullptr;

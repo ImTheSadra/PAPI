@@ -2,7 +2,8 @@
 #include "Manager.h"
 #include <sstream>
 #include <algorithm>
-#include <RCM.h>
+
+#include "papi_normal_resources.h"
 
 namespace Pengine {
 ShaderManager::~ShaderManager(){
@@ -10,15 +11,35 @@ ShaderManager::~ShaderManager(){
 }
 
 void ShaderManager::Load(){
-    std::string vsrc = RCM::ReadString(3001);
-    std::string psrc = RCM::ReadString(3000);
+    #ifdef _DX
+    std::ifstream file(papi_normal_P3_px_hlsl, std::ios::binary);
+    if (!file) wt.Error("cannot load shader P3.px source");
+    std::string psrc((std::istreambuf_iterator<char>(file)),
+                     std::istreambuf_iterator<char>());
+
+    std::ifstream file_(papi_normal_P3_vx_hlsl, std::ios::binary);
+    if (!file_) wt.Error("cannot load shader P3.vx source");
+    std::string vsrc((std::istreambuf_iterator<char>(file_)),
+                     std::istreambuf_iterator<char>());
+    #endif
+    #ifdef _GL
+    std::ifstream file(papi_normal_P3_px_glsl, std::ios::binary);
+    if (!file) wt.Error("cannot load shader P3.px source");
+    std::string psrc((std::istreambuf_iterator<char>(file)),
+                     std::istreambuf_iterator<char>());
+
+    std::ifstream file_(papi_normal_P3_vx_glsl, std::ios::binary);
+    if (!file_) wt.Error("cannot load shader P3.vx source");
+    std::string vsrc((std::istreambuf_iterator<char>(file_)),
+                     std::istreambuf_iterator<char>());
+    #endif
 
     if(vsrc.empty() || psrc.empty()){
         wt.Error("shader builtin sources are empty");
     }
 
     auto p3_shader = std::make_shared<Bindable::Shader>(
-        vsrc.c_str(), psrc.c_str(),
+        vsrc, psrc,
         ShaderInput::P3::GetAttributes(),
         "P3", sizeof(ShaderInput::P3)
     );

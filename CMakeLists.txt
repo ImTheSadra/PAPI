@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(USE_GL "Use OpenGL backend" OFF)
+option(USE_DX "Use DirectX backend" OFF)
+
 if(NOT USE_DX AND NOT USE_GL)
     if(WIN32 AND MSVC)
         set(PENGINE_BACKEND "DX11")
@@ -63,14 +66,16 @@ if(MSVC)
     target_compile_options(lua PRIVATE /WX- /wd4100 /wd4310 /wd4324 /wd4701 /wd4702 /wd4709)
 endif()
 
-file(GLOB_RECURSE EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp)
+file(GLOB_RECURSE EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h)
 
 if(WIN32)
-    add_library(papi ${EDITOR_SOURCES})
     if(MSVC)
+        add_library(papi ${EDITOR_SOURCES})
         set_target_properties(papi PROPERTIES
             LINK_FLAGS "/SUBSYSTEM:WINDOWS /ENTRY:WinMainCRTStartup"
         )
+    else()
+        add_library(papi ${EDITOR_SOURCES})
     endif()
 elseif(UNIX)
     add_library(papi ${EDITOR_SOURCES})
@@ -82,55 +87,68 @@ if(NOT TARGET nlohmann_json::nlohmann_json)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/json)
 endif()
 
-if(NOT TARGET GLBox)
-    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/GLBox)
-endif()
+if(USE_GL)
+    if(NOT TARGET GLBox)
+        add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/GLBox)
+    endif()
 
-if(NOT TARGET glm::glm)
-    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glm)
+    if(NOT TARGET glm::glm)
+        add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glm)
+    endif()
 endif()
 
 if(NOT TARGET RCM)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/rcm)
 endif()
 
+if(NOT TARGET WT)
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower)
+endif()
+
 if(USE_GL)
-    rcm_add_resources(
-        TARGET papi_resources
+    add_normal_resources(
+        TARGET papi
         FILES
-            3000:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.glsl
-            3001:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.glsl
+            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.glsl
+            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.glsl
     )
 elseif(USE_DX)
-    rcm_add_resources(
-        TARGET papi_resources
+    add_normal_resources(
+        TARGET papi
         FILES
-            3000:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.hlsl
-            3001:${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.hlsl
+            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.hlsl
+            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.hlsl
     )
 endif()
 
+if(TARGET RCM)
+    set_property(TARGET RCM PROPERTY RCM_FILES "${RCM_FILES}")
+endif()
+
 target_link_libraries(
-    papi PRIVATE
-    lua nlohmann_json::nlohmann_json WT RCM 
-    GLBox glm::glm papi_resources
+    papi PUBLIC
+    lua nlohmann_json::nlohmann_json WT
 )
 
 target_include_directories(
     papi PUBLIC 
         ${CMAKE_CURRENT_SOURCE_DIR}/Source
-        ${CMAKE_CURRENT_SOURCE_DIR}/../WatchTower/Source
+        ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower/Source
+        ${CMAKE_CURRENT_BINARY_DIR}/EmbeddedResources/papi_embedded
 )
 
 if(USE_GL)
-    target_link_libraries(papi PRIVATE GLBox glm)
-    target_include_directories(papi PRIVATE thirdparty/glm)
-    target_compile_definitions(papi PRIVATE _GL)
+    target_link_libraries(papi PUBLIC GLBox glm::glm)
+    target_include_directories(papi PUBLIC thirdparty/glm)
+    target_include_directories(papi PUBLIC thirdparty/GLBox/Source)
+    target_compile_definitions(papi PUBLIC _GL)
+elseif(USE_DX)
+    target_link_libraries(papi PUBLIC dxgi.lib d3d11.lib d3dcompiler.lib)
 endif()
 
 if(USE_DX AND D3D11_INCLUDE_DIR)
-    target_include_directories(papi PRIVATE ${D3D11_INCLUDE_DIR})
-    target_compile_definitions(papi PRIVATE _DX)
+    target_include_directories(papi PUBLIC ${D3D11_INCLUDE_DIR})
+    target_compile_definitions(papi PUBLIC _DX)
 endif()
 
 target_compile_definitions(papi PRIVATE

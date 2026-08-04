@@ -2,12 +2,12 @@
 namespace Pengine::Bindable {
     template<typename VertexType>
     Model<VertexType>::Model(std::vector<VertexType> vertices, std::vector<unsigned int> indices)
-    : wt(WatchTower::GetInstance()), stride(sizeof(VertexType))
+    : wt(WT::WatchTower::GetInstance()), stride(sizeof(VertexType))
     {Build(vertices, indices);}
 
     template<typename VertexType>
     Model<VertexType>::Model()
-    : wt(WatchTower::GetInstance()), stride(sizeof(VertexType))
+    : wt(WT::WatchTower::GetInstance()), stride(sizeof(VertexType))
     {}
 
     template<typename VertexType>
@@ -17,25 +17,12 @@ namespace Pengine::Bindable {
     }
 
     template<typename VertexType>
-    void Model<VertexType>::Build(const json& data){
-        std::vector<VertexType> vertices;
-        for (auto& v : data.value("vertices", json::array({}))){
-            VertexType vertex = VertexType();
-            vertex.LoadJson(v);
-            vertices.push_back(vertex);
-        }
-        if(vertices.size() == 0)wt.Warn("you are creating an object with no vertex");
-
-        std::vector<unsigned int> indices = data.value("indices", json::array({}));
-
-        Build(vertices, indices);
-    }
-
-    template<typename VertexType>
     void Model<VertexType>::Build(std::vector<VertexType> vertices, std::vector<unsigned int> indices){
         verticesCount = vertices.size();
         indicesCount = indices.size();
         hasIndices = !indices.empty();
+
+        if(verticesCount <= 0)WT_Error_Message("invalid vertices given to Model.");
 
         #ifdef _EDITOR
         data["vertices"] = json::array();
@@ -79,6 +66,16 @@ namespace Pengine::Bindable {
             GL_STATIC_DRAW
         );
 
+        for (auto& attribute : VertexType::GetAttributes()){
+            GL::EnableVertexAttribArray(attribute.slot);
+            GL::VertexAttribPointer(
+                attribute.slot, 
+                attribute.count, 
+                attribute.type, 
+                GL_FALSE, stride, attribute.offset
+            );
+        }
+
         if(hasIndices){
             GL::BufferData(GL_ELEMENT_ARRAY_BUFFER,
                 indicesCount * sizeof(unsigned int),
@@ -90,7 +87,7 @@ namespace Pengine::Bindable {
         GL::BindBuffer(GL_ARRAY_BUFFER, 0);
         GL::BindVertexArray(0);
         if (hasIndices && ebo) {
-            GL::BindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+            GL::BindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
         }
 
         WT_CheckLGL();

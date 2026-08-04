@@ -3,12 +3,12 @@
 namespace Pengine::Bindable{
     template<typename VertexType>
     Model<VertexType>::Model(std::vector<VertexType> vertices, std::vector<unsigned int> indices)
-    : wt(WatchTower::GetInstance()), gfx(Graphics::GetInstance())
+    : wt(WT::WatchTower::GetInstance()), gfx(Graphics::GetInstance())
     {Build(vertices, indices);}
 
     template<typename VertexType>
     Model<VertexType>::Model()
-    : wt(WatchTower::GetInstance()), gfx(Graphics::GetInstance())
+    : wt(WT::WatchTower::GetInstance()), gfx(Graphics::GetInstance())
     {}
 
     template<typename VertexType>
@@ -16,20 +16,20 @@ namespace Pengine::Bindable{
 
     }
 
-    template<typename VertexType>
-    void Model<VertexType>::Build(const json& _data){
-        std::vector<VertexType> vertices;
-        for (auto& v : _data.value("vertices", json::array({}))){
-            VertexType vertex = VertexType();
-            vertex.LoadJson(v);
-            vertices.push_back(vertex);
-        }
-        if(vertices.size() == 0)wt.Warn("you are creating an object with no vertex");
+    // template<typename VertexType>
+    // void Model<VertexType>::Build(const json& _data){
+    //     std::vector<VertexType> vertices;
+    //     for (auto& v : _data.value("vertices", json::array({}))){
+    //         VertexType vertex = VertexType();
+    //         vertex.LoadJson(v);
+    //         vertices.push_back(vertex);
+    //     }
+    //     if(vertices.size() == 0)wt.Warn("you are creating an object with no vertex");
 
-        std::vector<unsigned int> indices = _data.value("indices", json::array({}));
+    //     std::vector<unsigned int> indices = _data.value("indices", json::array({}));
 
-        Build(vertices, indices);
-    }
+    //     Build(vertices, indices);
+    // }
 
     template<typename VertexType>
     void Model<VertexType>::Build(std::vector<VertexType> vertices, std::vector<unsigned int> indices){

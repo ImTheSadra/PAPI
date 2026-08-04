@@ -8,10 +8,10 @@ namespace Pengine{
         
     }
 
-    WTCode Graphics::Init(Window* _window){
+    #ifdef _WIN32
+    WT::Code Graphics::Init(HWND _window){
         this->window = _window;
 
-        auto size = window->GetSize();
         UINT cdf = 0;
         #ifdef _DEBUG
         cdf |= D3D11_CREATE_DEVICE_DEBUG;
@@ -32,13 +32,11 @@ namespace Pengine{
 
         DXGI_SWAP_CHAIN_DESC sd{};
         sd.BufferCount = 1;
-        sd.BufferDesc.Width = size.w;
-        sd.BufferDesc.Height = size.h;
         sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
         sd.BufferDesc.RefreshRate.Numerator = 60;
         sd.BufferDesc.RefreshRate.Denominator = 1;
         sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-        sd.OutputWindow = window->GetHandle();
+        sd.OutputWindow = window;
         sd.SampleDesc.Count = 1;
         sd.SampleDesc.Quality = 0;
         sd.Windowed = TRUE;
@@ -83,12 +81,13 @@ namespace Pengine{
 
         return WTC_SUCCESS;
     }
+    #endif
 
-    WTCode Graphics::CreateTargets(){
+    WT::Code Graphics::CreateTargets(){
         renderTargetView.Reset();
         
         Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
-        HRESULT hr = swap->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
+        HRESULT hr = swap->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)backBuffer.GetAddressOf());
         WTC_CheckHR(hr);
 
         hr = device->CreateRenderTargetView(backBuffer.Get(), nullptr, &renderTargetView);
@@ -96,7 +95,7 @@ namespace Pengine{
         return WTC_SUCCESS;
     }
 
-    WTCode Graphics::Present(){
+    WT::Code Graphics::Present(){
         if(!initialized){
             wt.Warn("called Graphics::Present before Graphics::Init");
             return WT_SUCCESS;
@@ -157,7 +156,7 @@ namespace Pengine{
         }
     }
 
-    WTCode Graphics::GPU_Info(std::string* result){
+    WT::Code Graphics::GPU_Info(std::string* result){
         if (!initialized){
             *result = "No GPU";
             wt.Warn("called Graphics::GPU_Info before Graphics::Init");

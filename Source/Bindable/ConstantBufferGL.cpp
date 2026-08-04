@@ -6,8 +6,14 @@ namespace Pengine::Bindable{
     ConstantBuffer<Data>::ConstantBuffer(int slot, Type type) : type(type), slot(slot)
     {
         GL::GenBuffers(1, &buffer);
+        if(buffer == 0){
+            WT_Error("Failed to generate constant buffer");
+            return;
+        }
+
         GL::BindBuffer(GL_UNIFORM_BUFFER, buffer);
         GL::BufferData(GL_UNIFORM_BUFFER, sizeof(Data), nullptr, GL_DYNAMIC_DRAW);
+        GL::BindBufferBase(GL_UNIFORM_BUFFER, slot, buffer);
 
         WT_CheckWTC(Update(Data()));
 
@@ -31,7 +37,7 @@ namespace Pengine::Bindable{
     template<typename Data>
     WT::Code ConstantBuffer<Data>::Update(const Data& data){
         if(buffer == 0){
-            WT_Error("binding a constant buffer which is not initialized");
+            return WTC_FAIL_MSG("binding a constant buffer which is not initialized");
         }
         GL::BindBuffer(GL_UNIFORM_BUFFER, buffer);
         GL::BufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(Data), &data);

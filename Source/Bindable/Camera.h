@@ -20,6 +20,8 @@ namespace Pengine::Bindable{
         bool Is3D() const {return is3D;}
 
         Position GetPosition();
+
+        void UpdateView();
     private:
         std::unique_ptr<ConstantBuffer<CameraData>> buffer;
 
@@ -30,7 +32,5 @@ namespace Pengine::Bindable{
         ShaderManager& shaderMgr;
 
         CameraData data;
-
-        void UpdateView();
     };
 };
