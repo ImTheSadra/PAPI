@@ -83,10 +83,6 @@ else()
     message(FATAL_ERROR "this os is not supported")
 endif()
 
-if(NOT TARGET nlohmann_json::nlohmann_json)
-    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/json)
-endif()
-
 if(USE_GL)
     if(NOT TARGET GLBox)
         add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/GLBox)
@@ -97,28 +93,8 @@ if(USE_GL)
     endif()
 endif()
 
-if(NOT TARGET RCM)
-    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/rcm)
-endif()
-
 if(NOT TARGET WT)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower)
-endif()
-
-if(USE_GL)
-    add_normal_resources(
-        TARGET papi
-        FILES
-            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.glsl
-            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.glsl
-    )
-elseif(USE_DX)
-    add_normal_resources(
-        TARGET papi
-        FILES
-            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.px.hlsl
-            ${CMAKE_CURRENT_SOURCE_DIR}/Shaders/P3.vx.hlsl
-    )
 endif()
 
 if(TARGET RCM)
@@ -127,7 +103,7 @@ endif()
 
 target_link_libraries(
     papi PUBLIC
-    lua nlohmann_json::nlohmann_json WT
+    lua WT
 )
 
 target_include_directories(
