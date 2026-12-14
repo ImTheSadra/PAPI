@@ -5,51 +5,26 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(USE_GL "Use OpenGL backend" OFF)
-option(USE_DX "Use DirectX backend" OFF)
+option(BUILD_EXAMPLES "build the examples" ON)
 
-if(NOT USE_DX AND NOT USE_GL)
-    if(WIN32 AND MSVC)
-        set(PENGINE_BACKEND "DX11")
-        set(USE_DX ON)
-    else()
-        set(PENGINE_BACKEND "OPENGL")
-        set(USE_GL ON)
-    endif()
-    message(STATUS "Pengine detected best backend : ${PENGINE_BACKEND}")
+#--------------packages-----------------------
+find_package(X11 QUIET)
+find_package(PkgConfig QUIET)
+
+if(PkgConfig_FOUND)
+    pkg_check_modules(WAYLAND QUIET wayland-client)
 endif()
 
-if(USE_DX)
-    file(GLOB SDK_VERSIONS "C:/Program Files (x86)/Windows Kits/10/Include/*")
-    list(SORT SDK_VERSIONS ORDER DESCENDING)
-    list(GET SDK_VERSIONS 0 LATEST_SDK)
-    get_filename_component(SDK_VERSION ${LATEST_SDK} NAME)
-    message(STATUS "Using Windows SDK: ${SDK_VERSION}")
-
-    find_path(D3D11_INCLUDE_DIR d3d11.h
-        PATHS "C:/Program Files (x86)/Windows Kits/10/Include/${SDK_VERSION}/um"
-              "C:/Program Files (x86)/Windows Kits/10/Include/${SDK_VERSION}/shared"
-        PATH_SUFFIXES um shared
-        REQUIRED
-    )
-    find_library(D3D11_LIBRARY d3d11.lib
-        PATHS "C:/Program Files (x86)/Windows Kits/10/Lib/${SDK_VERSION}/um/x64"
-        REQUIRED
-    )
-    find_library(DXGI_LIBRARY dxgi.lib
-        PATHS "C:/Program Files (x86)/Windows Kits/10/Lib/${SDK_VERSION}/um/x64"
-        REQUIRED
-    )
-
-    set(PLATFORM_LIBS ${D3D11_LIBRARY} ${DXGI_LIBRARY} d3dcompiler dxguid)
-elseif(USE_GL)
-    if(WIN32)
-        set(PLATFORM_LIBS opengl32 gdi32 user32 kernel32)
-    elseif(UNIX AND NOT APPLE)
-        find_package(OpenGL REQUIRED)
-        set(PLATFORM_LIBS ${OPENGL_LIBRARIES} pthread dl)
-    endif()
+if(UNIX AND NOT APPLE)
+    find_package(OpenGL REQUIRED)
+elseif(WIN32)
+    
+else()
+    message(FATAL_ERROR "Pengine: you are using an unknown os")
 endif()
+#--------------packages-------------------------
+
+#--------------lua-----------------------
 
 file(GLOB_RECURSE LUA_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.c
@@ -66,24 +41,24 @@ if(MSVC)
     target_compile_options(lua PRIVATE /WX- /wd4100 /wd4310 /wd4324 /wd4701 /wd4702 /wd4709)
 endif()
 
+#--------------lua-----------------------
+
 file(GLOB_RECURSE EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h)
 
-if(WIN32)
-    if(MSVC)
-        add_library(papi ${EDITOR_SOURCES})
-        set_target_properties(papi PROPERTIES
-            LINK_FLAGS "/SUBSYSTEM:WINDOWS /ENTRY:WinMainCRTStartup"
-        )
-    else()
-        add_library(papi ${EDITOR_SOURCES})
-    endif()
-elseif(UNIX)
+if(WIN32 AND MSVC)
+    add_library(papi ${EDITOR_SOURCES})
+    set_target_properties(papi PROPERTIES
+        LINK_FLAGS "/SUBSYSTEM:WINDOWS /ENTRY:WinMainCRTStartup"
+    )
+elseif(UNIX OR (WIN32 AND NOT MSVC))
     add_library(papi ${EDITOR_SOURCES})
 else()
     message(FATAL_ERROR "this os is not supported")
 endif()
 
-if(USE_GL)
+target_include_directories(papi PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/Include)
+
+if(FOUND_OPENGL OR TARGET OpenGL::GL)
     if(NOT TARGET GLBox)
         add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/GLBox)
     endif()
@@ -91,14 +66,42 @@ if(USE_GL)
     if(NOT TARGET glm::glm)
         add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glm)
     endif()
+
+    target_link_libraries(papi PUBLIC GLBox glm::glm)
+    target_include_directories(papi PUBLIC thirdparty/glm)
+    target_include_directories(papi PUBLIC thirdparty/GLBox/Source)
+
+    target_compile_definitions(papi PUBLIC P_OGL)
+endif()
+
+if(X11_FOUND)
+    target_link_libraries(papi PUBLIC X11::X11)
+    target_compile_definitions(papi PUBLIC P_X11)
+    message(STATUS "papi: X11 support is avaiable")
+endif()
+
+pkg_check_modules(
+    WAYLAND
+    QUIET
+    IMPORTED_TARGET
+    wayland-client
+)
+
+if(PkgConfig_FOUND)
+    pkg_check_modules(WAYLAND QUIET wayland-client)
+    
+    if(TARGET PkgConfig::WAYLAND)
+        target_link_libraries(papi PUBLIC PkgConfig::WAYLAND)
+        target_compile_definitions(papi PUBLIC PENGINE_HAS_WAYLAND)
+
+        message(STATUS "papi: Wayland support enabled")
+    else()
+        message(STATUS "papi: Wayland not found")
+    endif()
 endif()
 
 if(NOT TARGET WT)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower)
-endif()
-
-if(TARGET RCM)
-    set_property(TARGET RCM PROPERTY RCM_FILES "${RCM_FILES}")
 endif()
 
 target_link_libraries(
@@ -108,24 +111,9 @@ target_link_libraries(
 
 target_include_directories(
     papi PUBLIC 
-        ${CMAKE_CURRENT_SOURCE_DIR}/Source
+        ${CMAKE_CURRENT_SOURCE_DIR}/Include
         ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower/Source
-        ${CMAKE_CURRENT_BINARY_DIR}/EmbeddedResources/papi_embedded
 )
-
-if(USE_GL)
-    target_link_libraries(papi PUBLIC GLBox glm::glm)
-    target_include_directories(papi PUBLIC thirdparty/glm)
-    target_include_directories(papi PUBLIC thirdparty/GLBox/Source)
-    target_compile_definitions(papi PUBLIC _GL)
-elseif(USE_DX)
-    target_link_libraries(papi PUBLIC dxgi.lib d3d11.lib d3dcompiler.lib)
-endif()
-
-if(USE_DX AND D3D11_INCLUDE_DIR)
-    target_include_directories(papi PUBLIC ${D3D11_INCLUDE_DIR})
-    target_compile_definitions(papi PUBLIC _DX)
-endif()
 
 target_compile_definitions(papi PRIVATE
     $<$<CONFIG:Debug>:_DEBUG>
@@ -133,3 +121,22 @@ target_compile_definitions(papi PRIVATE
     $<$<CONFIG:RelWithDebInfo>:NDEBUG>
     $<$<CONFIG:MinSizeRel>:NDEBUG>
 )
+
+if(BUILD_EXAMPLES)
+    find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
+
+    #triangle
+    add_executable(triangle
+        ${CMAKE_CURRENT_SOURCE_DIR}/examples/Triangle/main.cpp
+    )
+
+    if(TARGET SDL3::SDL3-static)
+        target_link_libraries(triangle PRIVATE SDL3::SDL3-static)
+    elseif(TARGET SDL3::SDL3)
+        target_link_libraries(triangle PRIVATE SDL3::SDL3)
+    else()
+        message(FATAL_ERROR "PAPI: SDL3 is required")
+    endif()
+
+    target_link_libraries(triangle PRIVATE papi)
+endif()

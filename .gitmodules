@@ -1,12 +1,12 @@
 [submodule "thirdparty/lua"]
 	path = thirdparty/lua
 	url = https://github.com/lua/lua
-[submodule "thirdparty/WatchTower"]
-	path = thirdparty/WatchTower
-	url = https://github.com/ImTheSadra/WatchTower.git
 [submodule "thirdparty/GLBox"]
 	path = thirdparty/GLBox
 	url = https://github.com/ImTheSadra/GLBox.git
 [submodule "thirdparty/glm"]
 	path = thirdparty/glm
 	url = https://github.com/g-truc/glm.git
+[submodule "thirdparty/WatchTower"]
+	path = thirdparty/WatchTower
+	url = https://github.com/ImTheSadra/WatchTower.git
