@@ -4,7 +4,9 @@
 
 SDL_Window* window;
 bool running = true;
-Pengine::PAPI::GL_Renderer renderer;
+Pengine::PAPI::GL_Factory factory;
+std::unique_ptr<Pengine::PAPI::IDevice> device;
+std::unique_ptr<Pengine::PAPI::IRenderer> renderer;
 
 void CreateWindow(){
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
@@ -22,15 +24,10 @@ void CreateWindow(){
 }
 
 void GameSetup(){
-    
-}
+    std::vector<Pengine::PAPI::GPUInfo> adapters;
+    factory.EnumerateAdapters(adapters);
+    factory.CreateDevice(device, {adapters.at(0)});
 
-void GameDraw(){
-    
-}
-
-int main(){
-    CreateWindow();
 
     auto props = SDL_GetWindowProperties(window);
 
@@ -49,8 +46,15 @@ int main(){
         0
     );
 
-    renderer = Pengine::PAPI::GL_Renderer();
-    renderer.Init(win);
+    device->CreateRenderer(win, renderer);
+}
+
+void GameDraw(){
+    
+}
+
+int main(){
+    CreateWindow();
 
     if(!window)return 1;
 
@@ -60,9 +64,9 @@ int main(){
             if(event.type == SDL_EVENT_QUIT)running = false;
         }
 
-        renderer.Clear();
+        renderer->Clear();
 
-        renderer.Present();
+        renderer->Present();
     }
 
     return 0;

@@ -7,7 +7,7 @@ namespace Pengine::PAPI {
         std::unique_ptr<IDevice>& device,
         const DeviceDesc& desc
     ) {
-        auto newDevice = std::make_unique<GL_Device>();
+        auto newDevice = std::make_unique<GL_Device>(desc.adapter);
 
         auto result = newDevice->Init();
 
@@ -32,6 +32,19 @@ namespace Pengine::PAPI {
         info.driver = reinterpret_cast<const char*>(
             glGetString(GL_VERSION)
         );
+
+        if (info.vendor.find("NVIDIA") != std::string::npos)
+            info.type = GPUType::Discrete;
+
+        else if (info.vendor.find("AMD") != std::string::npos)
+            info.type = GPUType::Unknown;
+
+        else if (info.vendor.find("Intel") != std::string::npos)
+            info.type = GPUType::Integrated;
+
+        adapters = {info};
+
+        return WTC_SUCCESS;
     }
 };
 #endif

@@ -8,11 +8,62 @@
 #include <glbox.h>
 
 namespace Pengine::PAPI{
+    void APIENTRY DebugCallback(
+        GLenum source,
+        GLenum type,
+        GLuint id,
+        GLenum severity,
+        GLsizei length,
+        const GLchar* message,
+        const void* userData
+    ){
+        auto* tower = static_cast<WT::WatchTower*>(
+            const_cast<void*>(userData)
+        );
+
+        if (!tower || !message)
+            return;
+
+        std::ostringstream output;
+
+        output
+            << "[OpenGL] "
+            << GL::Debug::GetGLSeverity(severity)
+            << " | ID: " << id
+            << " | Source: " << GL::Debug::GetGLSource(source)
+            << " | Type: " << GL::Debug::GetGLType(type)
+            << "\n"
+            << message;
+
+        const std::string result = output.str();
+
+        switch (severity)
+        {
+            case GL_DEBUG_SEVERITY_HIGH:
+                tower->Error(result);
+                break;
+
+            case GL_DEBUG_SEVERITY_MEDIUM:
+                tower->Warn(result);
+                break;
+
+            case GL_DEBUG_SEVERITY_LOW:
+            case GL_DEBUG_SEVERITY_NOTIFICATION:
+            default:
+                tower->Log(result);
+                break;
+        }
+    }
+
+
+    
     GL_Renderer::GL_Renderer()
     : tower(WT::WatchTower::Get("GL_Renderer")) {}
 
     GL_Renderer::~GL_Renderer(){
-
+        #ifdef _DEBUG
+        // GL::Debug::Shutdown();
+        #endif
     }
 
     WT::Code GL_Renderer::Init(NativeWindow window){
@@ -74,6 +125,12 @@ namespace Pengine::PAPI{
         }
 
         tower.Succeed("Renderer initialized");
+
+        #ifdef _DEBUG
+        glEnable(GL_DEBUG_OUTPUT);
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+        GL::Debug::Initialize(DebugCallback);
+        #endif
         return WTC_SUCCESS;
     }
 

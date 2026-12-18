@@ -39,12 +39,12 @@ namespace Pengine::PAPI{
     };
 
     struct DeviceDesc{
-        
+        GPUInfo adapter;
     };
 
     class IDevice{
     public:
-        IDevice() = default;
+        IDevice(GPUInfo adapter){};
         virtual ~IDevice() = default;
 
         virtual WT::Code Init() = 0;
@@ -53,7 +53,7 @@ namespace Pengine::PAPI{
 
         virtual GPUInfo GetGPUInfo() const = 0;
 
-        virtual std::unique_ptr<IRenderer> CreateRenderer(NativeWindow window);
+        virtual WT::Code CreateRenderer(NativeWindow window, std::unique_ptr<IRenderer>& renderer) = 0;
 
         // virtual WT::Code CreateBuffer();
     private:
@@ -63,16 +63,20 @@ namespace Pengine::PAPI{
     #ifdef P_OGL
     class GL_Device : public IDevice{
     public:
-        GL_Device();
+        GL_Device(GPUInfo adapter);
         ~GL_Device();
 
         WT::Code Init() override;
 
         GPUInfo GetGPUInfo() const override;
 
-        std::unique_ptr<IRenderer> CreateRenderer(NativeWindow window) override;
+        WT::Code CreateRenderer(NativeWindow window, std::unique_ptr<IRenderer>& renderer) override;
+
+        void Shutdown() override;
     private:
         WT::WatchTower& tower;
+    
+        GPUInfo gpu;
     };
     #endif
 };

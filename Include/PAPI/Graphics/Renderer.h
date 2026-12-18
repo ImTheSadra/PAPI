@@ -10,6 +10,10 @@
 #endif
 #endif
 
+#ifdef P_OGL
+#include <glbox.h>
+#endif
+
 namespace Pengine::PAPI{
     class IRenderer {
     public:

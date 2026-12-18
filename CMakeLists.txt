@@ -24,25 +24,6 @@ else()
 endif()
 #--------------packages-------------------------
 
-#--------------lua-----------------------
-
-file(GLOB_RECURSE LUA_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua/*.inl
-)
-
-list(FILTER LUA_SOURCES EXCLUDE REGEX "[/\\\\](lua|luac|onelua|ltests)\\.c$")
-add_library(lua STATIC ${LUA_SOURCES})
-target_include_directories(lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/lua)
-if(MSVC)
-    target_compile_options(lua PRIVATE /WX- /wd4100 /wd4310 /wd4324 /wd4701 /wd4702 /wd4709)
-endif()
-
-#--------------lua-----------------------
-
 file(GLOB_RECURSE EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h)
 
 if(WIN32 AND MSVC)
@@ -104,10 +85,7 @@ if(NOT TARGET WT)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/WatchTower)
 endif()
 
-target_link_libraries(
-    papi PUBLIC
-    lua WT
-)
+target_link_libraries(papi PUBLIC WT)
 
 target_include_directories(
     papi PUBLIC 

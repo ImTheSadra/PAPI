@@ -1,6 +1,3 @@
-[submodule "thirdparty/lua"]
-	path = thirdparty/lua
-	url = https://github.com/lua/lua
 [submodule "thirdparty/GLBox"]
 	path = thirdparty/GLBox
 	url = https://github.com/ImTheSadra/GLBox.git
